@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Administrar Catálogo</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f4f4f4;
+      color: #111111;
+      padding: 14px;
+      padding-bottom: 40px;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid #e3e3e3;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: 1.15rem;
+      font-weight: 900;
+      margin-bottom: 4px;
+    }
+
+    .sub {
+      font-size: 0.8rem;
+      color: #666666;
+      margin-bottom: 14px;
+    }
+
+    h2 {
+      font-size: 0.98rem;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #333333;
+      margin-top: 10px;
+      margin-bottom: 4px;
+    }
+
+    input,
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #d0d0d0;
+      font-size: 0.9rem;
+      background: #ffffff;
+    }
+
+    .check-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 6px;
+    }
+
+    .check-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .check-item input {
+      width: auto;
+    }
+
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 12px;
+      background: #111111;
+      color: #ffffff;
+    }
+
+    .btn-ghost {
+      background: #efefef;
+      color: #111111;
+    }
+
+    .btn-publish {
+      background: #168a3e;
+      color: #ffffff;
+      padding: 14px;
+      font-size: 0.95rem;
+    }
+
+    .prod-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid #eeeeee;
+    }
+
+    .prod-item:last-child {
+      border-bottom: none;
+    }
+
+    .prod-meta {
+      font-size: 0.76rem;
+      color: #666666;
+      margin-top: 2px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .small-btn {
+      border: none;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .edit-btn {
+      background: #222222;
+      color: #ffffff;
+    }
+
+    .del-btn {
+      background: #c62828;
+      color: #ffffff;
+    }
+
+    .status-msg {
+      margin-top: 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h1>Panel de Administración</h1>
+    <p class="sub">Edita productos, precios, categorías, fotos/videos y guarda directo en <code>data.json</code>.</p>
+
+    <h2>1. Conexión GitHub</h2>
+    <label for="ghOwner">Usuario u organización de GitHub</label>
+    <input type="text" id="ghOwner" placeholder="ej: phantomclubstyle" />
+
+    <label for="ghRepo">Nombre del repositorio</label>
+    <input type="text" id="ghRepo" placeholder="ej: Phantom" />
+
+    <label for="ghToken">Personal Access Token (permiso repo)</label>
+    <input type="password" id="ghToken" placeholder="ghp_..." />
+
+    <button class="btn" onclick="loadData()">Cargar catálogo desde GitHub</button>
+    <div class="status-msg" id="connStatus"></div>
+  </div>
+
+  <div class="card" id="settingsCard" style="display: none;">
+    <h2>2. Configuración general</h2>
+    <label for="cfgName">Nombre de la tienda</label>
+    <input type="text" id="cfgName" />
+
+    <label for="cfgWa">WhatsApp (código de país + número, sin + ni espacios)</label>
+    <input type="text" id="cfgWa" placeholder="584121234567" />
+
+    <label for="cfgBcv">Tasa BCV de respaldo (si falla la API)</label>
+    <input type="number" step="0.01" id="cfgBcv" />
+
+    <label for="cfgCats">Apartados / Categorías (separados por coma)</label>
+    <input type="text" id="cfgCats" placeholder="Crocs, Gorras, Próximamente, Franela" />
+  </div>
+
+  <div class="card" id="editorCard" style="display: none;">
+    <h2 id="editorHeading">3. Nuevo producto</h2>
+    <input type="hidden" id="prodId" />
+
+    <label for="pTitle">Nombre del producto</label>
+    <input type="text" id="pTitle" placeholder="Ej: Gorra New Era Negra" />
+
+    <label for="pDesc">Descripción / talla / detalle</label>
+    <input type="text" id="pDesc" placeholder="Ej: Talla única · Original" />
+
+    <label for="pPrice">Precio en USD ($)</label>
+    <input type="number" step="0.01" id="pPrice" placeholder="25" />
+
+    <label for="pCat">Apartado / Categoría</label>
+    <input type="text" id="pCat" list="catSuggestions" placeholder="Crocs, Gorras o Próximamente" />
+    <datalist id="catSuggestions"></datalist>
+
+    <label for="pMediaType">Tipo de archivo en la tarjeta</label>
+    <select id="pMediaType">
+      <option value="image">Imagen (JPG, PNG, WEBP)</option>
+      <option value="video">Video (MP4, WEBM)</option>
+    </select>
+
+    <label for="pMediaUrl">URL directa de la imagen o video</label>
+    <input type="url" id="pMediaUrl" placeholder="https://..." />
+
+    <label>Etiquetas</label>
+    <div class="check-row">
+      <label class="check-item"><input type="checkbox" class="pTag" value="Exclusivas" /> Exclusivas</label>
+      <label class="check-item"><input type="checkbox" class="pTag" value="Oferta" /> Oferta</label>
+      <label class="check-item"><input type="checkbox" class="pTag" value="Agotadas" /> Agotadas</label>
+    </div>
+
+    <button class="btn" onclick="upsertProduct()">Guardar producto en la lista</button>
+    <button class="btn btn-ghost" onclick="resetEditor()">Limpiar campos</button>
+  </div>
+
+  <div class="card" id="listCard" style="display: none;">
+    <h2>4. Productos actuales (<span id="prodCount">0</span>)</h2>
+    <div id="productsContainer"></div>
+    <button class="btn btn-publish" onclick="publishData()">Publicar cambios en GitHub</button>
+    <div class="status-msg" id="pubStatus"></div>
+  </div>
+
+  <script>
+    let repoData = null;
+    let fileSha = "";
+
+    ["ghOwner", "ghRepo", "ghToken"].forEach(id => {
+      const saved = localStorage.getItem(id);
+      if (saved) document.getElementById(id).value = saved;
+    });
+
+    function getCreds() {
+      return {
+        owner: document.getElementById("ghOwner").value.trim(),
+        repo: document.getElementById("ghRepo").value.trim(),
+        token: document.getElementById("ghToken").value.trim()
+      };
+    }
+
+    async function loadData() {
+      const { owner, repo, token } = getCreds();
+      const status = document.getElementById("connStatus");
+      if (!owner || !repo || !token) {
+        status.textContent = "Completa usuario, repositorio y token.";
+        status.style.color = "#c62828";
+        return;
+      }
+
+      localStorage.setItem("ghOwner", owner);
+      localStorage.setItem("ghRepo", repo);
+      localStorage.setItem("ghToken", token);
+
+      status.textContent = "Cargando data.json...";
+      status.style.color = "#333333";
+
+      try {
+        const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/data.json`, {
+          headers: { Authorization: `token ${token}` }
+        });
+        if (!res.ok) throw new Error("Verifica el nombre del repo, usuario o token.");
+        const json = await res.json();
+        fileSha = json.sha;
+        const decoded = decodeURIComponent(escape(atob(json.content.replace(/\n/g, ""))));
+        repoData = JSON.parse(decoded);
+
+        repoData.config = repoData.config || {};
+        repoData.categories = Array.isArray(repoData.categories) ? repoData.categories : ["Crocs", "Gorras", "Próximamente"];
+        repoData.products = Array.isArray(repoData.products) ? repoData.products : [];
+
+        document.getElementById("cfgName").value = repoData.config.storeName || "";
+        document.getElementById("cfgWa").value = repoData.config.whatsapp || "";
+        document.getElementById("cfgBcv").value = repoData.config.fallbackBcv || 50;
+        document.getElementById("cfgCats").value = repoData.categories.join(", ");
+
+        refreshCategorySuggestions();
+        ["settingsCard", "editorCard", "listCard"].forEach(id => {
+          document.getElementById(id).style.display = "block";
+        });
+        renderProducts();
+        status.textContent = "Catálogo cargado correctamente.";
+        status.style.color = "#168a3e";
+      } catch (err) {
+        status.textContent = err.message || "No se pudo cargar.";
+        status.style.color = "#c62828";
+      }
+    }
+
+    function refreshCategorySuggestions() {
+      const raw = document.getElementById("cfgCats").value;
+      const cats = raw.split(",").map(s => s.trim()).filter(Boolean);
+      document.getElementById("catSuggestions").innerHTML = cats.map(c => `<option value="${c}"></option>`).join("");
+    }
+
+    function renderProducts() {
+      const container = document.getElementById("productsContainer");
+      document.getElementById("prodCount").textContent = repoData.products.length;
+
+      if (!repoData.products.length) {
+        container.innerHTML = `<p class="sub">Aún no hay productos.</p>`;
+        return;
+      }
+
+      container.innerHTML = repoData.products.map(p => {
+        const tags = (p.tags || []).join(", ");
+        return `
+          <div class="prod-item">
+            <div>
+              <div style="font-weight: 800; font-size: 0.9rem;">${escapeHtml(p.title)} — $${Number(p.priceUsd || 0).toFixed(2)}</div>
+              <div class="prod-meta">${escapeHtml(p.category || "Sin categoría")} · ${escapeHtml(p.mediaType || "image")}${tags ? " · " + escapeHtml(tags) : ""}</div>
+            </div>
+            <div class="actions">
+              <button class="small-btn edit-btn" onclick="editProduct(${p.id})">Editar</button>
+              <button class="small-btn del-btn" onclick="removeProduct(${p.id})">Borrar</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function upsertProduct() {
+      const idVal = document.getElementById("prodId").value;
+      const title = document.getElementById("pTitle").value.trim();
+      const description = document.getElementById("pDesc").value.trim();
+      const priceUsd = Number(document.getElementById("pPrice").value);
+      const category = document.getElementById("pCat").value.trim() || "General";
+      const mediaType = document.getElementById("pMediaType").value;
+      const mediaUrl = document.getElementById("pMediaUrl").value.trim();
+      const tags = [...document.querySelectorAll(".pTag:checked")].map(el => el.value);
+
+      if (!title) {
+        alert("Escribe el nombre del producto.");
+        return;
+      }
+
+      const item = {
+        id: idVal ? Number(idVal) : Date.now(),
+        title,
+        description,
+        priceUsd: isNaN(priceUsd) ? 0 : priceUsd,
+        category,
+        mediaType,
+        mediaUrl,
+        tags
+      };
+
+      if (idVal) {
+        const idx = repoData.products.findIndex(p => Number(p.id) === Number(idVal));
+        if (idx > -1) repoData.products[idx] = item;
+      } else {
+        repoData.products.unshift(item);
+      }
+
+      resetEditor();
+      renderProducts();
+    }
+
+    function editProduct(id) {
+      const p = repoData.products.find(x => Number(x.id) === Number(id));
+      if (!p) return;
+
+      document.getElementById("editorHeading").textContent = "3. Editando producto";
+      document.getElementById("prodId").value = p.id;
+      document.getElementById("pTitle").value = p.title || "";
+      document.getElementById("pDesc").value = p.description || "";
+      document.getElementById("pPrice").value = p.priceUsd ?? "";
+      document.getElementById("pCat").value = p.category || "";
+      document.getElementById("pMediaType").value = p.mediaType || "image";
+      document.getElementById("pMediaUrl").value = p.mediaUrl || "";
+
+      const pTags = p.tags || [];
+      document.querySelectorAll(".pTag").forEach(chk => {
+        chk.checked = pTags.includes(chk.value);
+      });
+
+      document.getElementById("editorCard").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function removeProduct(id) {
+      if (!confirm("¿Eliminar este producto de la lista?")) return;
+      repoData.products = repoData.products.filter(p => Number(p.id) !== Number(id));
+      renderProducts();
+    }
+
+    function resetEditor() {
+      document.getElementById("editorHeading").textContent = "3. Nuevo producto";
+      document.getElementById("prodId").value = "";
+      ["pTitle", "pDesc", "pPrice", "pCat", "pMediaUrl"].forEach(id => {
+        document.getElementById(id).value = "";
+      });
+      document.getElementById("pMediaType").value = "image";
+      document.querySelectorAll(".pTag").forEach(chk => {
+        chk.checked = false;
+      });
+    }
+
+    async function publishData() {
+      const { owner, repo, token } = getCreds();
+      const pubStatus = document.getElementById("pubStatus");
+
+      repoData.config.storeName = document.getElementById("cfgName").value.trim() || "CATÁLOGO";
+      repoData.config.whatsapp = document.getElementById("cfgWa").value.trim().replace(/\D/g, "");
+      repoData.config.fallbackBcv = Number(document.getElementById("cfgBcv").value) || 50;
+      repoData.categories = document.getElementById("cfgCats").value
+        .split(",")
+        .map(s => s.trim())
+        .filter(Boolean);
+
+      refreshCategorySuggestions();
+      pubStatus.textContent = "Guardando en GitHub...";
+      pubStatus.style.color = "#333333";
+
+      try {
+        const prettyJson = JSON.stringify(repoData, null, 2);
+        const base64Content = btoa(unescape(encodeURIComponent(prettyJson)));
+
+        const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/data.json`, {
+          method: "PUT",
+          headers: {
+            Authorization: `token ${token}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            message: "Actualizar data.json desde admin.html",
+            content: base64Content,
+            sha: fileSha
+          })
+        });
+
+        if (!res.ok) throw new Error("No se pudo guardar en GitHub. Revisa tu token y permisos.");
+        const updated = await res.json();
+        fileSha = updated.content.sha;
+
+        pubStatus.textContent = "Publicado. En 20–40 segundos verás los cambios en index.html.";
+        pubStatus.style.color = "#168a3e";
+      } catch (err) {
+        pubStatus.textContent = err.message || "Error al publicar.";
+        pubStatus.style.color = "#c62828";
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>
