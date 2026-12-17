@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Catálogo</title>
+  <style>
+    :root {
+      --bg: #f5f5f5;
+      --surface: #ffffff;
+      --ink: #111111;
+      --muted: #666666;
+      --line: #e4e4e4;
+      --pill-bg: #f0f0f0;
+      --wa: #1ea952;
+      --danger: #c62828;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding-bottom: 96px;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-title {
+      font-size: 1rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .bcv-pill {
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: var(--pill-bg);
+      color: var(--ink);
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      white-space: nowrap;
+    }
+
+    /* Filtros */
+    .filters {
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      padding: 10px 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .filter-label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-right: 4px;
+      align-self: center;
+    }
+
+    .pill-track {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+
+    .pill-track::-webkit-scrollbar {
+      display: none;
+    }
+
+    .pill {
+      flex: 0 0 auto;
+      border: 1px solid var(--line);
+      background: var(--pill-bg);
+      color: var(--ink);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .pill.active {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+
+    /* Grid de productos */
+    .catalog {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      padding: 14px;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    @media (min-width: 768px) {
+      .catalog {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+        padding: 18px;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .card:active {
+      transform: scale(0.99);
+    }
+
+    .media-wrap {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      background: #ececec;
+      overflow: hidden;
+    }
+
+    .media-wrap img,
+    .media-wrap video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .tags-stack {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 2;
+    }
+
+    .tag-chip {
+      font-size: 0.64rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: var(--ink);
+      color: #ffffff;
+      width: fit-content;
+    }
+
+    .tag-chip.oferta {
+      background: var(--danger);
+    }
+
+    .tag-chip.agotadas {
+      background: #4a4a4a;
+    }
+
+    .sold-banner {
+      position: absolute;
+      inset: 0;
+      background: rgba(17, 17, 17, 0.56);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.85rem;
+      letter-spacing: 0.12em;
+      z-index: 1;
+    }
+
+    .card-body {
+      padding: 10px 11px 12px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .prod-cat {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      margin-bottom: 2px;
+    }
+
+    .prod-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      line-height: 1.25;
+      margin-bottom: 4px;
+    }
+
+    .prod-desc {
+      font-size: 0.73rem;
+      color: var(--muted);
+      line-height: 1.3;
+      margin-bottom: 8px;
+    }
+
+    .price-block {
+      margin-top: auto;
+      margin-bottom: 9px;
+    }
+
+    .price-usd {
+      font-size: 1rem;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    .price-bs {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .add-btn {
+      width: 100%;
+      border: none;
+      border-radius: 9px;
+      background: var(--ink);
+      color: #ffffff;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 9px 10px;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    .add-btn:disabled {
+      background: #bdbdbd;
+      color: #f7f7f7;
+      cursor: not-allowed;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    /* Botón flotante carrito */
+    .cart-bar {
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      width: calc(100% - 28px);
+      max-width: 440px;
+      background: var(--ink);
+      color: #ffffff;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      font-weight: 800;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+      z-index: 35;
+      cursor: pointer;
+    }
+
+    .cart-bar.visible {
+      display: flex;
+    }
+
+    /* Modal Carrito */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.52);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+    }
+
+    .drawer-backdrop.open {
+      display: flex;
+    }
+
+    .drawer {
+      background: var(--surface);
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      border-radius: 20px 20px 0 0;
+      padding: 18px 18px 26px;
+      overflow-y: auto;
+    }
+
+    .drawer-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 12px;
+    }
+
+    .drawer-top h2 {
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .close-btn {
+      background: var(--pill-bg);
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .cart-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .qty-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .qty-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--pill-bg);
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .summary-box {
+      margin-top: 12px;
+      padding: 12px;
+      background: var(--bg);
+      border-radius: 12px;
+      font-size: 0.88rem;
+    }
+
+    .summary-line {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      font-weight: 700;
+    }
+
+    .field {
+      margin-top: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #d4d4d4;
+      font-size: 0.9rem;
+      background: #ffffff;
+      color: var(--ink);
+    }
+
+    .wa-submit {
+      width: 100%;
+      margin-top: 16px;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: var(--wa);
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand-title" id="storeName">CATÁLOGO</div>
+    <div class="bcv-pill" id="bcvBadge">BCV: --</div>
+  </header>
+
+  <section class="filters">
+    <div class="pill-track" id="categoryPills"></div>
+    <div class="pill-track" id="tagPills"></div>
+  </section>
+
+  <main class="catalog" id="catalogGrid"></main>
+
+  <button class="cart-bar" id="cartBar" onclick="toggleCart(true)">
+    <span id="cartBarCount">0 productos</span>
+    <span id="cartBarTotal">$0.00</span>
+  </button>
+
+  <div class="drawer-backdrop" id="cartDrawer" onclick="backdropClose(event)">
+    <div class="drawer">
+      <div class="drawer-top">
+        <h2>Tu Pedido</h2>
+        <button class="close-btn" onclick="toggleCart(false)">✕</button>
+      </div>
+
+      <div id="cartItemsContainer"></div>
+
+      <div class="summary-box">
+        <div class="summary-line">
+          <span>Total USD:</span>
+          <span id="totalUsdText">$0.00</span>
+        </div>
+        <div class="summary-line" style="color: var(--muted); font-size: 0.82rem; margin-bottom: 0;">
+          <span>Total Bs (BCV):</span>
+          <span id="totalBsText">Bs. 0.00</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="customerName">Tu nombre (opcional)</label>
+        <input type="text" id="customerName" placeholder="Ej: Luis Rodríguez" />
+      </div>
+
+      <div class="field">
+        <label for="deliveryType">Tipo de entrega</label>
+        <select id="deliveryType" onchange="handleDeliveryChange()">
+          <option value="Retiro / Delivery">Retiro / Delivery</option>
+          <option value="Envío Zoom">Envío por Zoom</option>
+          <option value="Envío MRW">Envío por MRW</option>
+        </select>
+      </div>
+
+      <div class="field" id="shippingField" style="display: none;">
+        <label for="shippingDetails">Dirección exacta o agencia de Zoom / MRW</label>
+        <textarea id="shippingDetails" rows="2" placeholder="Ciudad, estado, dirección o código/nombre de agencia..."></textarea>
+      </div>
+
+      <button class="wa-submit" onclick="sendOrderWhatsApp()">Enviar pedido por WhatsApp</button>
+    </div>
+  </div>
+
+  <script>
+    const FIXED_TAGS = ["Exclusivas", "Oferta", "Agotadas"];
+
+    let state = {
+      config: { storeName: "CATÁLOGO", whatsapp: "", fallbackBcv: 50 },
+      categories: [],
+      products: []
+    };
+    let bcvRate = 50;
+    let selectedCategory = "Todos";
+    let selectedTag = "Todas";
+    let cart = JSON.parse(localStorage.getItem("catalog_cart_v1") || "[]");
+
+    async function boot() {
+      try {
+        const res = await fetch("data.json?v=" + Date.now());
+        if (res.ok) {
+          const data = await res.json();
+          state = { ...state, ...data, config: { ...state.config, ...(data.config || {}) } };
+        }
+      } catch (err) {
+        console.error("Error cargando data.json", err);
+      }
+
+      document.title = state.config.storeName || "Catálogo";
+      document.getElementById("storeName").textContent = state.config.storeName || "CATÁLOGO";
+      bcvRate = Number(state.config.fallbackBcv) || 50;
+
+      await fetchBcvRate();
+      renderFilterPills();
+      renderCatalog();
+      renderCart();
+    }
+
+    async function fetchBcvRate() {
+      try {
+        const res = await fetch("https://ve.dolarapi.com/v1/dolares/oficial");
+        if (res.ok) {
+          const json = await res.json();
+          if (json && Number(json.promedio) > 0) {
+            bcvRate = Number(json.promedio);
+          }
+        }
+      } catch (_) {
+        // Mantiene tasa de respaldo
+      }
+      document.getElementById("bcvBadge").textContent = `BCV: Bs. ${bcvRate.toFixed(2)}`;
+    }
+
+    function renderFilterPills() {
+      const catEl = document.getElementById("categoryPills");
+      const cats = ["Todos", ...(state.categories || [])];
+      catEl.innerHTML =
+        `<span class="filter-label">Apartados:</span>` +
+        cats.map(c =>
+          `<button class="pill ${selectedCategory === c ? "active" : ""}" onclick="setCategory('${escapeAttr(c)}')">${escapeHtml(c)}</button>`
+        ).join("");
+
+      const tagEl = document.getElementById("tagPills");
+      const tags = ["Todas", ...FIXED_TAGS];
+      tagEl.innerHTML =
+        `<span class="filter-label">Estado:</span>` +
+        tags.map(t =>
+          `<button class="pill ${selectedTag === t ? "active" : ""}" onclick="setTag('${escapeAttr(t)}')">${escapeHtml(t)}</button>`
+        ).join("");
+    }
+
+    function setCategory(cat) {
+      selectedCategory = cat;
+      renderFilterPills();
+      renderCatalog();
+    }
+
+    function setTag(tag) {
+      selectedTag = tag;
+      renderFilterPills();
+      renderCatalog();
+    }
+
+    function renderCatalog() {
+      const grid = document.getElementById("catalogGrid");
+      const list = (state.products || []).filter(p => {
+        const matchCat = selectedCategory === "Todos" || p.category === selectedCategory;
+        const pTags = Array.isArray(p.tags) ? p.tags : [];
+        const matchTag = selectedTag === "Todas" || pTags.includes(selectedTag);
+        return matchCat && matchTag;
+      });
+
+      if (!list.length) {
+        grid.innerHTML = `<div class="empty-state">No hay productos con este filtro por ahora.</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(p => {
+        const usd = Number(p.priceUsd) || 0;
+        const bs = (usd * bcvRate).toFixed(2);
+        const pTags = Array.isArray(p.tags) ? p.tags : [];
+        const isSoldOut = pTags.includes("Agotadas");
+
+        const mediaHtml = p.mediaType === "video"
+          ? `<video src="${escapeAttr(p.mediaUrl || "")}" autoplay loop muted playsinline></video>`
+          : `<img src="${escapeAttr(p.mediaUrl || "")}" alt="${escapeAttr(p.title || "")}" loading="lazy" />`;
+
+        const badgesHtml = pTags.map(tag => {
+          const slug = tag.toLowerCase().replace(/\s+/g, "-");
+          return `<span class="tag-chip ${slug}">${escapeHtml(tag)}</span>`;
+        }).join("");
+
+        return `
+          <article class="card">
+            <div class="media-wrap">
+              ${mediaHtml}
+              <div class="tags-stack">${badgesHtml}</div>
+              ${isSoldOut ? `<div class="sold-banner">AGOTADO</div>` : ""}
+            </div>
+            <div class="card-body">
+              <div class="prod-cat">${escapeHtml(p.category || "")}</div>
+              <h3 class="prod-title">${escapeHtml(p.title || "")}</h3>
+              ${p.description ? `<p class="prod-desc">${escapeHtml(p.description)}</p>` : ""}
+              <div class="price-block">
+                <div class="price-usd">$${usd.toFixed(2)}</div>
+                <div class="price-bs">Bs. ${bs}</div>
+              </div>
+              <button class="add-btn" ${isSoldOut ? "disabled" : ""} onclick="addToCart(${p.id})">
+                ${isSoldOut ? "Agotado" : "Añadir al carrito"}
+              </button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function addToCart(id) {
+      const prod = (state.products || []).find(p => Number(p.id) === Number(id));
+      if (!prod) return;
+      const existing = cart.find(item => Number(item.id) === Number(id));
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({
+          id: prod.id,
+          title: prod.title,
+          priceUsd: Number(prod.priceUsd) || 0,
+          qty: 1
+        });
+      }
+      persistCart();
+    }
+
+    function updateQty(id, delta) {
+      const item = cart.find(i => Number(i.id) === Number(id));
+      if (!item) return;
+      item.qty += delta;
+      if (item.qty <= 0) {
+        cart = cart.filter(i => Number(i.id) !== Number(id));
+      }
+      persistCart();
+    }
+
+    function persistCart() {
+      localStorage.setItem("catalog_cart_v1", JSON.stringify(cart));
+      renderCart();
+    }
+
+    function renderCart() {
+      const count = cart.reduce((acc, item) => acc + item.qty, 0);
+      const totalUsd = cart.reduce((acc, item) => acc + item.priceUsd * item.qty, 0);
+      const totalBs = totalUsd * bcvRate;
+
+      const bar = document.getElementById("cartBar");
+      bar.classList.toggle("visible", count > 0);
+      document.getElementById("cartBarCount").textContent = `${count} ${count === 1 ? "producto" : "productos"}`;
+      document.getElementById("cartBarTotal").textContent = `$${totalUsd.toFixed(2)}`;
+
+      const container = document.getElementById("cartItemsContainer");
+      if (!cart.length) {
+        container.innerHTML = `<p style="color: var(--muted); font-size: 0.88rem; padding: 12px 0;">Tu carrito está vacío.</p>`;
+      } else {
+        container.innerHTML = cart.map(item => `
+          <div class="cart-row">
+            <div>
+              <div style="font-weight: 700; font-size: 0.88rem;">${escapeHtml(item.title)}</div>
+              <div style="color: var(--muted); font-size: 0.78rem;">$${item.priceUsd.toFixed(2)} c/u</div>
+            </div>
+            <div class="qty-box">
+              <button class="qty-btn" onclick="updateQty(${item.id}, -1)">-</button>
+              <span style="font-weight: 800; min-width: 18px; text-align: center;">${item.qty}</span>
+              <button class="qty-btn" onclick="updateQty(${item.id}, 1)">+</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      document.getElementById("totalUsdText").textContent = `$${totalUsd.toFixed(2)}`;
+      document.getElementById("totalBsText").textContent = `Bs. ${totalBs.toFixed(2)}`;
+    }
+
+    function toggleCart(open) {
+      document.getElementById("cartDrawer").classList.toggle("open", open);
+    }
+
+    function backdropClose(e) {
+      if (e.target.id === "cartDrawer") toggleCart(false);
+    }
+
+    function handleDeliveryChange() {
+      const val = document.getElementById("deliveryType").value;
+      const needsAddress = val === "Envío Zoom" || val === "Envío MRW";
+      document.getElementById("shippingField").style.display = needsAddress ? "block" : "none";
+    }
+
+    function sendOrderWhatsApp() {
+      if (!cart.length) return;
+      const name = document.getElementById("customerName").value.trim();
+      const delivery = document.getElementById("deliveryType").value;
+      const address = document.getElementById("shippingDetails").value.trim();
+
+      if ((delivery === "Envío Zoom" || delivery === "Envío MRW") && !address) {
+        alert(`Por favor escribe tu dirección o agencia de ${delivery.replace("Envío ", "")}.`);
+        return;
+      }
+
+      const totalUsd = cart.reduce((acc, item) => acc + item.priceUsd * item.qty, 0);
+      const totalBs = totalUsd * bcvRate;
+
+      let lines = [
+        `Hola *${state.config.storeName || "Tienda"}*, quiero realizar este pedido${name ? " (" + name + ")" : ""}:`,
+        ""
+      ];
+
+      cart.forEach(item => {
+        lines.push(`• ${item.qty}x ${item.title} — $${(item.priceUsd * item.qty).toFixed(2)}`);
+      });
+
+      lines.push("");
+      lines.push(`*Total USD:* $${totalUsd.toFixed(2)}`);
+      lines.push(`*Total Bs (BCV ${bcvRate.toFixed(2)}):* Bs. ${totalBs.toFixed(2)}`);
+      lines.push(`*Entrega:* ${delivery}`);
+
+      if (delivery === "Envío Zoom" || delivery === "Envío MRW") {
+        lines.push(`*Dirección / Agencia:* ${address}`);
+      }
+
+      const phone = (state.config.whatsapp || "").replace(/\D/g, "");
+      const url = `https://wa.me/${phone}?text=${encodeURIComponent(lines.join("\n"))}`;
+      window.open(url, "_blank");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttr(str) {
+      return String(str).replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    boot();
+  </script>
+</body>
+</html>
